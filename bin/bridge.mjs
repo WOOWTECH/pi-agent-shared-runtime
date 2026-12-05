@@ -14,7 +14,7 @@ console.log = (...values) => console.error(...values.map(v => typeof v === 'stri
 const loc = locations();
 let instance, pending, stamp;
 async function runtime() {
-  if (!enabled(loc)) throw new Error('Pi shared-runtime plugin disabled or removed');
+  if (!enabled(loc) || (process.env.PI_SHARED_AGY_BRIDGE === '1' && process.env.PI_SHARED_AGY === '0')) throw new Error('Pi shared-runtime plugin disabled or removed');
   const next = digest(sourceStamp(loc));
   if (instance && next === stamp) return instance;
   if (!pending) pending = (async () => {
