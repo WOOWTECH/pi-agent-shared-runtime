@@ -7,6 +7,7 @@ import { locations, readJSON, ROOT, enabled, enableSharedPackage, safeError, com
 import { installHost, launchWeb, boot } from '../src/host.mjs';
 import { initialize, latest } from '../src/runtime.mjs';
 import { synchronize } from '../src/sync.mjs';
+import { syncAntigravity } from '../src/antigravity.mjs';
 
 const [action = 'status', ...args] = process.argv.slice(2), loc = locations();
 // Resource scans in the worker must not start another bootstrap worker.
@@ -34,6 +35,15 @@ try {
   } else if (action === 'boot') {
     console.log(JSON.stringify(await boot({ current: args.includes('--current'), watch: !args.includes('--once'), loc })));
   } else if (action === 'initialize') console.log(JSON.stringify(await initialize(loc), null, 2));
+  else if (action === 'sync-antigravity') {
+    const option = name => { const i = args.indexOf(name); if (i < 0) return undefined; if (!args[i + 1] || args[i + 1].startsWith('--')) throw new Error(`Missing value for ${name}`); return args[i + 1]; };
+    const geminiDir = option('--gemini-dir') || path.join(loc.home, '.gemini');
+    const cwd = option('--cwd') || process.cwd();
+    const result = await syncAntigravity({ loc, geminiDir, cwd, remove: args.includes('--remove') });
+    console.log(JSON.stringify(result));
+    if (result.busy) process.exitCode = 75;
+    else if (result.status === 'partial') process.exitCode = 1;
+  }
   else if (action === 'sync') console.log(JSON.stringify(await locked(path.join(loc.state, 'initialize.lock'), () => synchronize({ cwd: args.includes('--global') ? loc.home : process.cwd(), loc })), null, 2));
   else if (action === 'status') console.log(JSON.stringify(latest(loc), null, 2));
   else if (action === 'run-cli') {

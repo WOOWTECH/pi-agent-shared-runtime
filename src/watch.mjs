@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { digest, enabled, locked, saveJSON, safeError, readJSON } from './common.mjs';
 import { synchronize } from './sync.mjs';
+import { cleanupAntigravity, refreshAntigravity } from './antigravity.mjs';
 
 export function fingerprint(loc) {
   const rows = [], visited = new Set();
@@ -54,11 +55,16 @@ export async function watchSources(loc, webPid, { intervalMs = 15000 } = {}) {
         }
         // Settings can be temporarily incomplete while a GUI writer replaces them.
         // Never treat invalid configuration as disabled or remove managed links.
-        if (!enabled(loc)) { last = null; state('paused'); return; }
+        if (!enabled(loc)) { await cleanupAntigravity(loc); last = null; state('paused'); return; }
+        if (process.env.PI_SHARED_AGY === '0') await cleanupAntigravity(loc);
         const next = fingerprint(loc);
         if (next !== last) {
           const result = await locked(path.join(loc.state, 'initialize.lock'), () => synchronize({ cwd: loc.home, loc }));
           if (result.busy) return;
+          if (process.env.PI_SHARED_AGY !== '0') {
+            const agy = await refreshAntigravity(loc);
+            if (agy.some(item => item.busy)) return;
+          }
           last = next;
         }
         fs.rmSync(path.join(loc.state, 'watch-error.json'), { force: true });

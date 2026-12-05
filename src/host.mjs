@@ -3,6 +3,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { atomic, commandPath, locations, ROOT, readJSON, saveJSON, enabled, locked } from './common.mjs';
 import { initialize } from './runtime.mjs';
+import { cleanupAntigravity } from './antigravity.mjs';
 
 export async function installHost({ auto = false, loc = locations() } = {}) {
   const shim = path.join(loc.home, '.local/bin/pi-web');
@@ -51,7 +52,8 @@ function webProcess() {
   return null;
 }
 export async function boot({ current = false, watch = false, loc = locations() } = {}) {
-  if (!enabled(loc)) return { status: 'disabled' };
+  if (!enabled(loc)) { await cleanupAntigravity(loc); return { status: 'disabled' }; }
+  if (process.env.PI_SHARED_AGY === '0') await cleanupAntigravity(loc);
   const web = webProcess();
   const key = process.env.PI_SHARED_BOOT_ID || web?.key;
   if (!key && !current) return { status: 'no-web-process', reason: 'Run through launch-web or pass --current from an active Pi Web extension' };

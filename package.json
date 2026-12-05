@@ -1,7 +1,7 @@
 {
   "name": "@woowtech/pi-agent-shared-runtime",
-  "version": "0.1.6",
-  "description": "Share host-local memory, Pi skills and configured global MCP across Pi, Claude Code and Codex.",
+  "version": "0.1.7-antigravity.0",
+  "description": "Share host-local memory, Pi skills and configured global MCP across Pi, Claude Code, Codex and Antigravity.",
   "type": "module",
   "license": "MIT",
   "keywords": [
@@ -28,6 +28,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
+    "jsonc-parser": "3.3.1",
     "pi-mcp-adapter": "5.2.0",
     "smol-toml": "1.9.1",
     "yaml": "2.9.1"
