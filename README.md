@@ -135,3 +135,70 @@ Run `node --test tests/mcp-adapter.test.mjs` against each distribution's exact
 SDK. The test starts a real bridge, calls a stdio MCP tool, retains its metadata,
 then starts a second process and calls the tool again. Both startups must have
 zero runtime errors; a discovered tool name alone is insufficient.
+
+### Antigravity (`agy`) sharing
+
+The shared runtime can configure Antigravity CLI to use the same stdio bridge and
+Pi SDK skill discovery. This is `agy` with Gemini models, not a separate Gemini
+CLI/ACP provider. It does not install `agy`, log in, alter `HOME`, copy credentials,
+or change MCP trust/approval settings. The Pi shared-runtime package must already
+be enabled in the Pi data directory. `PI_SHARED_AGY=0` opts Antigravity out;
+disabling the Pi package also disables the bridge. The bridge exposes tools only,
+not MCP resources or prompts, and external MCPs still require their own auth.
+
+For a direct `agy` session, use the Node binary and CLI from the intended native
+installation and its normal Pi environment (including `PI_SHARED_DATA_DIR` and,
+when necessary, `PI_SHARED_SDK_ROOT`):
+
+```sh
+"$PI_SHARED_AGY_NODE" "$PI_SHARED_AGY_CLI" sync-antigravity --cwd "$HOME"
+```
+
+The default target is the caller's `$PI_SHARED_HOME/.gemini`, or the current
+home when `PI_SHARED_HOME` is unset. An explicit absolute `--gemini-dir` selects
+another agy config root; `--cwd` selects the Pi skill resolution workspace. A
+managed `pi_shared_runtime` entry is merged into `config/mcp_config.json` and
+skills are linked under `skills` (or `antigravity-cli/skills` if the first path
+is already a symlink). Existing names, user files and user-owned identical
+entries are never adopted. Re-running is idempotent. A partial/conflict result
+has exit status 1; lock contention has status 75 so a caller can retry.
+
+**Omnigent requires the native `agy` wrapper.** Omnigent 0.16.0 leaves `HOME`
+alone but launches each Antigravity conversation with its own `--gemini_dir`.
+It rewrites that session's MCP config with its own `omnigent` relay. Therefore,
+the direct-CLI configuration above is not enough for Omnigent. The native
+installer's wrapper must extract the absolute `--gemini_dir` from the actual
+`agy` launch, then invoke `sync-antigravity --gemini-dir <dir> --cwd <workspace>`
+with the actual workspace and the correct Pi data/SDK environment, before
+executing the real `agy` with the original arguments and `HOME`. Do not install
+an Omnigent source patch alongside the wrapper. For status 75 the wrapper should
+retry with a bounded deadline; on conflict or failure it should report a useful
+error and follow its own launch policy. The shared command does not edit the
+Omnigent relay, trust settings, or credentials. The wrapper is implemented in the
+native package; this candidate exposes the API but does not install a wrapper.
+
+Omnigent may symlink both session skill directories to user directories. The
+syncer will not write through either directory symlink; it reports a conflict
+if both paths are occupied. Global direct-CLI skill sync and agy's workspace
+`.agents/skills` discovery can still expose their respective skills, and the
+bridge's `Skill` tool remains available. Discovery and hot reload behavior need
+acceptance against the deployed agy version.
+
+To remove a target's unchanged managed entry and links, invoke the same command
+with `--remove` and the same `--gemini-dir`. When disabled or opted out, a sync
+performs that cleanup automatically; the shared-runtime boot/watcher also tries
+all recorded agy targets. Modified entries and links are preserved and reported
+as conflicts; existing live processes may need restart to reload config. The
+bridge checks the Pi package's enabled state on tool requests. Keep the runtime
+files available until cleanup finishes. If the watcher is not running, call the
+command explicitly for each recorded target. The runtime lock serializes its own
+writers; it checks for external config changes before atomic replacement, but an
+uncooperative writer can still race between the check and rename.
+
+For validation, run `npm ci --ignore-scripts --legacy-peer-deps` in a checkout,
+provide a matching `PI_SHARED_SDK_ROOT`, and run `npm test`. The optional native
+integration test uses `OMNIGENT_TEST_SITE` and `OMNIGENT_TEST_PYTHON` (or its
+local defaults) to run the installed Omnigent bridge code against a temporary
+home and session, then exercises the public wrapper API; it does not modify the installation. Actual `/mcp`, `/skills`, Google
+login, and reloading should be checked in a fresh, authorized agy session on each
+target OS before deployment.
