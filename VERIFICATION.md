@@ -48,10 +48,9 @@ Pi Web 全域 MCP API 寫入 `$PI_CODING_AGENT_DIR/mcp.json`（未設定時為 `
 ```bash
 npm test
 node tests/live-probe.mjs
-node tests/web-terminal-probe.mjs
 ```
 
-後兩者是明確的 live integration probe，會使用目前 Pi settings 與認證；PTY probe 只建立並關閉自己的測試終端。
+後者是明確的 live integration probe，會使用目前 Pi settings 與認證：先呼叫 `pi_shared_status`，再依序呼叫 `PI_SHARED_LIVE_PROBE_CALLS` 列出的唯讀工具（JSON 陣列，每項是 `[工具名稱, 參數物件]`），結果只記錄成功與否與內容大小。舊的 Pi Web 終端 probe 依賴已移除的介面、無法執行，已刪除。
 
 ## 2026-11-21 extension-free resource scan regression
 
