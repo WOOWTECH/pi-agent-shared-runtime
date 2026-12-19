@@ -1,6 +1,6 @@
 {
   "name": "@woowtech/pi-agent-shared-runtime",
-  "version": "0.1.7-antigravity.0",
+  "version": "0.1.7-antigravity.1",
   "description": "Share host-local memory, Pi skills and configured global MCP across Pi, Claude Code, Codex and Antigravity.",
   "type": "module",
   "license": "MIT",
