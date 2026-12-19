@@ -36,7 +36,7 @@ Pi Web 插件管理介面也可以安裝上述本機 package 路徑。安裝本�
 - Pi settings/packages 是技能來源。原始技能目錄透過 symbolic link 共用，文件與附屬資源不複製；新增、更新、移除受管技能會同步。既有使用者檔案與同名連結不接管、不刪除；衝突列入報告。
 - 每 15 秒檢查 Pi 設定、全域 MCP 與技能來源；執行 CLI 前也同步目前 project。這不是定時模型對話。
 - Claude `~/.claude.json` 與 Codex `~/.codex/config.toml` 加入 `pi_shared_runtime` stdio MCP。其他設定保留，使用者修改同名 MCP 時保留並回報。
-- MCP bridge 只載入 Pi Web 全域設定的 MCP（`/data/pi-agent/mcp.json`），並只暴露這些 MCP 工具。Pi 原生 plugins/extensions 不載入、不轉換；MCP adapter 維持自己的 OAuth、憑證及工具規則，bridge 不複製憑證。
+- MCP bridge 只載入 Pi Web 全域設定的 MCP（`$PI_CODING_AGENT_DIR/mcp.json`，未設定時為 `~/.pi/agent/mcp.json`），並只暴露這些 MCP 工具。Pi 原生 plugins/extensions 不載入、不轉換；MCP adapter 維持自己的 OAuth、憑證及工具規則，bridge 不複製憑證。
 - 資源掃描（sync、initialize、boot、watcher、CLI 啟動前同步）不 import 或執行使用者 extensions；技能仍由完整 SDK package／project 設定解析。MCP runtime 明確載入自己的 adapter，無須修改呼叫者的 bridge 環境旗標。正常 Pi provider 照常載入 extensions，`run-cli` 子程序保留呼叫者原本的 internal 旗標。
 - 技能以 Pi settings/packages 為來源；Pi Web 全域 MCP 以 `mcp.json` 為共同來源。Pi 專用 UI、快捷鍵、provider 與對話編排不在共用範圍；遠端 MCP 仍可能有認證、DNS、服務故障。報告區分設定載入與實際呼叫成功。
 - 停用／移除本 package 後自動安裝與同步暫停；idle controller 保留以偵測 GUI 重新啟用，Web 服務結束才退出，受管 launcher 仍可委派真正 Pi Web；保留 CLI、登入及既有共享項目。要清理可檢視 state 中的 owned links，勿刪除使用者自行建立的項目。
@@ -60,7 +60,7 @@ npm test
 
 官方文件：[Codex CLI](https://developers.openai.com/codex/cli)、[Codex MCP](https://developers.openai.com/codex/mcp)、[Claude Code](https://code.claude.com/docs/en/setup)、[Claude MCP](https://code.claude.com/docs/en/mcp)。
 
-Pi 5 完整 GUI 流程與修復紀錄：[PI5-E2E.md](PI5-E2E.md)。
+一台測試主機的完整 GUI 流程與修復紀錄：[GUI-E2E.md](GUI-E2E.md)。
 
 商業部署的版本固定、health、回退與驗收邊界：[COMMERCIAL-READINESS.md](docs/COMMERCIAL-READINESS.md)。
 
@@ -108,11 +108,12 @@ Never remove `*.lock.sqlite` or `.lock.sqlite` files while a runtime may be usin
 them: replacing the lock inode would bypass another process's lock.
 
 Before migrating from the earlier directory-only lock implementation, drain all
-provider turns and stop the old shared bridge/watch processes. The PaaS rollout
-uses `Recreate` to stop the old container and its runtimes before the new image
-starts, then runs the explicit package enable migration. Existing package
-selections and settings backups remain preserved. This release does not claim
-mutual exclusion between concurrently running old and new implementations.
+provider turns and stop the old shared bridge/watch processes. A container
+deployment should stop the old container and its runtimes before the new image
+starts (a recreate-style rollout), then run the explicit package enable
+migration. Existing package selections and settings backups remain preserved.
+This release does not claim mutual exclusion between concurrently running old
+and new implementations.
 
 Use one local filesystem data volume per host. Linux, Ubuntu, k3s, HA add-on and
 Windows WSL2 use the Linux runtime; keep WSL2 data in the distro filesystem.
@@ -197,8 +198,8 @@ uncooperative writer can still race between the check and rename.
 
 For validation, run `npm ci --ignore-scripts --legacy-peer-deps` in a checkout,
 provide a matching `PI_SHARED_SDK_ROOT`, and run `npm test`. The optional native
-integration test uses `OMNIGENT_TEST_SITE` and `OMNIGENT_TEST_PYTHON` (or its
-local defaults) to run the installed Omnigent bridge code against a temporary
+integration test uses `OMNIGENT_TEST_SITE` and `OMNIGENT_TEST_PYTHON` (it is skipped
+when they are unset) to run the installed Omnigent bridge code against a temporary
 home and session, then exercises the public wrapper API; it does not modify the installation. Actual `/mcp`, `/skills`, Google
 login, and reloading should be checked in a fresh, authorized agy session on each
 target OS before deployment.

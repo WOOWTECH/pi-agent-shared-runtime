@@ -1,9 +1,9 @@
-# Pi 5 GUI 端到端實測
+# GUI 端到端實測
 
 > 歷史實測紀錄：以下為 0.1.1 的 GUI 測試，當時每次 Pi Web 啟動會建立一筆初始化對話。0.1.3 已移除此行為；靜默啟動需重新驗證，舊結果不代表 0.1.3 通過。
 
 日期：2026-10-11 UTC。程式版本 0.1.1；實測包含 commit cd5005a 的重啟鎖修正。
-目標為獨立 Pi 5 實測環境，Pi Web 0.10.0、Pi SDK 1.0.0、介面 0.12.0。使用瀏覽器登入、插件/MCP 頁面、內建終端及一般對話。kubectl 僅查詢目標、轉送連線及觀察 readiness；安裝、移除、切換、CLI 呼叫與重啟從 GUI 操作。
+目標為一台獨立的測試主機，Pi Web 0.10.0、Pi SDK 1.0.0、介面 0.12.0。使用瀏覽器登入、插件/MCP 頁面、內建終端及一般對話。安裝、移除、切換、CLI 呼叫與重啟從 GUI 操作。
 
 ## 流程結果
 
@@ -16,9 +16,9 @@
 | 重複操作 | 重新啟用、新一般對話、CLI 啟動不增加同一次服務的初始化記錄 |
 | Codex TUI | 真實 GUI 終端啟動 0.162.1；卸載與重啟後再次成功 |
 | Claude TUI | 真實 GUI 終端啟動 2.1.296；卸載與重啟後再次成功 |
-| Pi 模型共用 | 實際呼叫 fixture plugin、Skill、MCP，回覆 PI5_PLUGIN_OK:PI、PI5_SKILL_V1、PI5_COMPANION_V1、PI5_MCP_OK:PI |
-| Claude 模型共用 | 實際模型呼叫共用插件/技能，PI5_PLUGIN_OK:CLAUDE、PI5_SKILL_V1；另一 MCP 呼叫 PI5_MCP_OK:CLAUDE_MCP |
-| Codex 模型共用 | 實際模型完成插件/技能呼叫，PI5_PLUGIN_OK:CODEX_VERIFIED、PI5_SKILL_V2；另一 MCP 呼叫 PI5_MCP_OK:CODEX_MCP |
+| Pi 模型共用 | 實際呼叫 fixture plugin、Skill、MCP，回覆 E2E_PLUGIN_OK:PI、E2E_SKILL_V1、E2E_COMPANION_V1、E2E_MCP_OK:PI |
+| Claude 模型共用 | 實際模型呼叫共用插件/技能，E2E_PLUGIN_OK:CLAUDE、E2E_SKILL_V1；另一 MCP 呼叫 E2E_MCP_OK:CLAUDE_MCP |
+| Codex 模型共用 | 實際模型完成插件/技能呼叫，E2E_PLUGIN_OK:CODEX_VERIFIED、E2E_SKILL_V2；另一 MCP 呼叫 E2E_MCP_OK:CODEX_MCP |
 | 技能更新 | 原始 SKILL.md 及 companion 資源 V1→V2，三個目的路徑使用相同 canonical source |
 | 技能移除 | 移除測試來源後，三處受管連結消失；非受管項目保留 |
 | 同名衝突 | 保留既有 USER_OWNED_VALUE，不覆寫，衝突明確列出 |
@@ -36,7 +36,7 @@
 
 最後 installed-plugin restart：initialized=true、prompt=accepted。已保存四個不同啟動的 boot records；該次重啟由三增四，之後一般對話與 TUI 操作維持四，沒有重複初始化。
 
-`last-initialize.json`：ready。Claude Code 2.1.296、Codex 0.162.1 均 available、logged-in、installed=false。watcher active，sync conflicts=[]，測試技能與測試 MCP 已移出有效配置。Pi 5 的有效技能來源清理後為零，不把开发機的技能數量套用到此機。
+`last-initialize.json`：ready。Claude Code 2.1.296、Codex 0.162.1 均 available、logged-in、installed=false。watcher active，sync conflicts=[]，測試技能與測試 MCP 已移出有效配置。這台測試主機的有效技能來源清理後為零，不把開發機的技能數量套用到此機。
 
 ## 找到並修復的問題
 
@@ -55,10 +55,10 @@ Codex 非互動 `exec` 的 `approval_policy=never` 不會批准新 MCP 工具；
 
 共享 Pi 技能、MCP、SDK 可執行插件工具；不把 Pi UI、快捷鍵、provider、生命週期及對話編排轉成 Claude/Codex 原生插件。現存第三方插件工具目前已載入，不代表本報告逐一驗證它們所有遠端或寫入行為。測試使用可控唯讀 fixture 覆蓋三代理完整共享路徑。
 
-Claude TUI 提示登入約一天後到期及使用 usage credits；實測期間模型呼叫成功，登入到期後仍須使用官方登入更新。
+實測期間 Claude 模型呼叫成功；Claude 登入到期後仍須使用官方登入更新。
 
 ## 自動化與證據
 
 `npm test`：19 passed，0 failed，包括真實 Pi SDK hooks、settings-only enable、缺少才安裝、並發與重啟鎖、卸載 launcher、技能 ownership、TOML 合併及一次性對話。
 
-GUI 截圖、實機狀態、完整 runner、時間戳文字與测试矩陣保留於操作環境，未發布到公開 repo。公開報告不包含登入憑證、內部主機名稱、Pod 名稱或對話識別碼。
+GUI 截圖、實機狀態、完整 runner、時間戳文字與測試矩陣保留於操作環境，未發布到公開 repo。公開報告不包含登入憑證、內部主機名稱或對話識別碼。
